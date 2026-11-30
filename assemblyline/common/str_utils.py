@@ -4,6 +4,7 @@ from enum import Enum
 from typing import Literal, Union, overload
 
 import chardet
+import unicodedata
 
 # Reference: https://unicode.org/reports/tr9/#Directional_Formatting_Characters
 class DirectionalFormattingCharacter(Enum):
@@ -23,6 +24,15 @@ class DirectionalFormattingCharacter(Enum):
 CONTROL_CHARS = []
 EO_CONTROL_CHARS = []
 I_CONTROL_CHARS = []
+
+# https://www.unicode.org/reports/tr44/#General_Category_Values
+EXCLUDED_CHAR_CATEGORIES = [
+    'Cc', # Control charactesr
+    'Cf', # Format characters
+    'Mn', # Nonspacing mark
+    'Zl', # Line separator
+    'Zp'  # Paragraph separator
+]
 
 for c in DirectionalFormattingCharacter:
     CONTROL_CHARS.append(c.value)
@@ -135,6 +145,8 @@ def dotdump_utf8(s: Union[str, bytes]) -> str:
     if isinstance(s, str):
         s = s.encode('utf-8', errors='surrogateescape')
 
+    excluded_categories = ('Cc','Cf', 'Mn', 'Zl', 'Zp')
+    allowed_whitespace = ('\r', '\t', '\n')
     out = []
     # _valid_utf8.split returns alternating non-matching/matching segments.
     # Odd indices are the captured valid UTF-8 segments; even indices are
@@ -142,7 +154,15 @@ def dotdump_utf8(s: Union[str, bytes]) -> str:
     for i, part in enumerate(_valid_utf8.split(s)):
         if i % 2:
             for char in part.decode('utf-8'):
-                out.append(char if char.isprintable() or char in '\t\n\r' else '.' * len(char.encode('utf-8')))
+                # Get the assigned category of the character
+                char_cat = unicodedata.category(char)
+
+                # Check if the character is an allowed to be part of the output string
+                if char in allowed_whitespace or char_cat not in excluded_categories:
+                    out.append(char)
+                else:
+                    # Otherwise, replace the excluded character with dots of matching length
+                    out.append('.' * len(char.encode('utf-8')))
         else:
             out.append('.' * len(part))
     return ''.join(out)
