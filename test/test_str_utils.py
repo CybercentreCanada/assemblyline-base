@@ -45,12 +45,13 @@ def test_dotdump():
         (f"A{c}B", f"A{'.' * len(c.encode('utf-8'))}B")
         for c in str_utils.CONTROL_CHARS +
         [
-            '\u200b',  # ZERO WIDTH SPACE
-            '\u200d',  # ZERO WIDTH JOINER
-            '\u009b',  # C1 CONTROL SEQUENCE INTRODUCER
-            '\u0085',  # C1 NEXT LINE
-            '\u2028',  # LINE SEPARATOR
-            '\u2029',  # PARAGRAPH SEPARATOR
+            '\u200b',       # ZERO WIDTH SPACE
+            '\u200d',       # ZERO WIDTH JOINER
+            '\u009b',       # C1 CONTROL SEQUENCE INTRODUCER
+            '\u0085',       # C1 NEXT LINE
+            '\u2028',       # LINE SEPARATOR
+            '\u2029',       # PARAGRAPH SEPARATOR
+            '\U000e0100',   # VARIATION SELECTOR
         ]
     ]
 )
