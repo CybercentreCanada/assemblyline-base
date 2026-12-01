@@ -21,10 +21,13 @@ def test_named_constants():
         assert named_const_test['b'] == 2
         assert named_const_test.C == 3
 
-
-def test_dotdump():
-    result = str_utils.dotdump([1, 8, 22, 33, 66, 99, 126, 127, 1000])
-    assert result == "...!Bc~.."
+@pytest.mark.parametrize("exclude,trailer", [
+    (None, '...'),              # default
+    ([], '...'),                # empty exclude list
+    ([9, 10, 13], '\t\n\r')])   # keep tabs and newlines (ie. File Viewer)
+def test_dotdump(exclude, trailer):
+    result = str_utils.dotdump([1, 8, 22, 33, 66, 99, 126, 127, 1000, 9, 10, 13], exclude)
+    assert result == "...!Bc~.." + trailer
 
 @pytest.mark.parametrize("input,expected_output",
     # Example of input and expected output from original PR:
