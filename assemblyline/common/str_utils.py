@@ -128,10 +128,25 @@ def _escape(t, reversible=True):
         return b''.join((b'\\x%02x' % x) for x in t[1])
 
 
-def dotdump(s):
-    if isinstance(s, str):
-        s = s.encode()
-    return ''.join(['.' if x < 32 or x > 126 else chr(x) for x in s])
+def dotdump(input: bytes | str, exclude: list[int] = None):
+    """Replace non-printable ASCII chars with dots.
+
+    This acts as a way to sanitize non-printable ASCII characters in a string by replacing them with dots for display.
+
+    Args:
+        input: Input bytes or string
+        exclude: List of bytes to keep as-is
+
+    Returns:
+        String with non-printable ASCII replaced by dots, except for exceptions
+    """
+    if isinstance(input, str):
+        input = input.encode()
+
+    if exclude is None:
+        exclude = []
+
+    return ''.join(['.' if x < 32 or x > 126 and x not in exclude else chr(x) for x in input])
 
 
 def dotdump_utf8(s: Union[str, bytes]) -> str:
