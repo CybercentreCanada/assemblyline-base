@@ -869,10 +869,21 @@ class LabelSelector(odm.Model):
 
 @odm.model(index=False, store=False)
 class Selector(odm.Model):
-    field = odm.sequence(odm.compound(FieldSelector), default=[],
-                         description="Field selector for resource under kubernetes")
-    label = odm.sequence(odm.compound(LabelSelector), default=[],
-                         description="Label selector for resource under kubernetes")
+    field = odm.List(
+        odm.compound(FieldSelector), default=[], description="Field selector for resource under kubernetes"
+    )
+    label = odm.List(
+        odm.compound(LabelSelector), default=[], description="Label selector for resource under kubernetes"
+    )
+
+
+@odm.model(index=False, store=False)
+class ServiceNodeSelection(odm.Model):
+    service_name = odm.Keyword(copyto="__text__", description="Name of service defined for node priority.")
+    affinity = odm.Optional(odm.compound(Selector), description="Node affinity for the service pods.")
+    tolerations: List[Toleration] = odm.List(
+        odm.Compound(Toleration), default=[], description="Toleration to apply to service pods."
+    )
 
 
 @odm.model(index=False, store=False)
@@ -897,7 +908,11 @@ class Scaler(odm.Model):
         description="Launch all containers in compliance with the 'Restricted' pod security standard.",
     )
     max_pending = odm.integer(description="Maximum number of containers requested but not yet acknowledged.")
-
+    service_node_selection = odm.List(
+        odm.compound(ServiceNodeSelection),
+        default=[],
+        description="Service pods' node affinity and toleration configuration.",
+    )
 
 DEFAULT_SCALER = {
     'additional_labels': None,
