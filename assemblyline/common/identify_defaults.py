@@ -91,6 +91,8 @@ type_to_extension = {
     "executable/linux/so64": ".so",
     "java/jar": ".jar",
     "silverlight/xap": ".xap",
+    "archive/mail/pst": ".pst",
+    "archive/mail/ost": ".ost",
     "shortcut/windows": ".lnk",
     "text/windows/registry": ".reg",
 }
