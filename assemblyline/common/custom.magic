@@ -174,3 +174,7 @@
 >-1 byte 0x2e custom: resource/pickle/v4
 0 string \x80\x05\x95
 >-1 byte 0x2e custom: resource/pickle/v5
+# Microsoft Outlook Personal Folder / Offline Storage (PFF)
+0 string \x21BDN
+>8 string SM custom: archive/mail/pst
+>8 string SO custom: archive/mail/ost
