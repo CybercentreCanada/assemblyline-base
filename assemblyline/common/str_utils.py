@@ -4,6 +4,7 @@ from enum import Enum
 from typing import Literal, Union, overload
 
 import chardet
+import unicodedata
 
 # Reference: https://unicode.org/reports/tr9/#Directional_Formatting_Characters
 class DirectionalFormattingCharacter(Enum):
@@ -23,6 +24,15 @@ class DirectionalFormattingCharacter(Enum):
 CONTROL_CHARS = []
 EO_CONTROL_CHARS = []
 I_CONTROL_CHARS = []
+
+# https://www.unicode.org/reports/tr44/#General_Category_Values
+EXCLUDED_CHAR_CATEGORIES = [
+    'Cc', # Control charactesr
+    'Cf', # Format characters
+    'Mn', # Nonspacing mark
+    'Zl', # Line separator
+    'Zp'  # Paragraph separator
+]
 
 for c in DirectionalFormattingCharacter:
     CONTROL_CHARS.append(c.value)
@@ -118,10 +128,59 @@ def _escape(t, reversible=True):
         return b''.join((b'\\x%02x' % x) for x in t[1])
 
 
-def dotdump(s):
+def dotdump(input: bytes | str, exclude: list[int] | None = None):
+    """Replace non-printable ASCII chars with dots.
+
+    This acts as a way to sanitize non-printable ASCII characters in a string by replacing them with dots for display.
+
+    Args:
+        input: Input bytes or string
+        exclude: List of bytes to keep as-is
+
+    Returns:
+        String with non-printable ASCII replaced by dots, except for exceptions
+    """
+    if isinstance(input, str):
+        input = input.encode()
+
+    if exclude is None:
+        exclude = []
+
+    return ''.join(['.' if (x < 32 or x > 126) and x not in exclude else chr(x) for x in input])
+
+
+def dotdump_utf8(s: Union[str, bytes]) -> str:
+    """Like dotdump, but preserves valid UTF-8 multi-byte characters.
+
+    Bytes that form a valid UTF-8 sequence representing a printable character
+    (or tab/LF/CR) are kept as their decoded code point. Invalid sequences and
+    non-printable Unicode characters, including formatting controls, are
+    replaced with one '.' per input byte.
+    """
     if isinstance(s, str):
-        s = s.encode()
-    return ''.join(['.' if x < 32 or x > 126 else chr(x) for x in s])
+        s = s.encode('utf-8', errors='surrogateescape')
+
+    excluded_categories = ('Cc','Cf', 'Mn', 'Zl', 'Zp')
+    allowed_whitespace = ('\r', '\t', '\n')
+    out = []
+    # _valid_utf8.split returns alternating non-matching/matching segments.
+    # Odd indices are the captured valid UTF-8 segments; even indices are
+    # the bytes that did not match (i.e. invalid or non-printable bytes).
+    for i, part in enumerate(_valid_utf8.split(s)):
+        if i % 2:
+            for char in part.decode('utf-8'):
+                # Get the assigned category of the character
+                char_cat = unicodedata.category(char)
+
+                # Check if the character is an allowed to be part of the output string
+                if char in allowed_whitespace or char_cat not in excluded_categories:
+                    out.append(char)
+                else:
+                    # Otherwise, replace the excluded character with dots of matching length
+                    out.append('.' * len(char.encode('utf-8')))
+        else:
+            out.append('.' * len(part))
+    return ''.join(out)
 
 
 def escape_str(s, reversible=True, force_str=False) -> str:
